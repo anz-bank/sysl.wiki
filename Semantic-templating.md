@@ -167,4 +167,4 @@ Type-inference on nested syntax.
     !>
 ```
 
-It is worth nothing that this example doesn't like very Go-like. In this case, it's because the bulk of the content is parameterised. Other examples will have more Go boilerplate, and the benefit will be more obvious in such cases (TODO: come up with one or two examples). Also, syntax highlighting should make things more readable.
+It is worth nothing that this example doesn't look very Go-like. In this case, it's because the bulk of the content is parameterised. Other examples will have more Go boilerplate, and the benefit will be more obvious in such cases (TODO: come up with one or two examples). Also, syntax highlighting should make things more readable.

@@ -110,7 +110,7 @@ The following syntax is indicative only.
 
 ## Phase 2.2
 
-Implement nested syntax.
+Implement nested syntax for fixed target-language content.
 
 * Using the sysl-defined grammar, allow constant expressions to be written as snippets of target-language syntax.
 
@@ -137,7 +137,7 @@ Implement nested syntax.
 
 ## Phase 3
 
-Implement nested syntax.
+Implement nested syntax for parameterised target-language content.
 
 * Using the sysl-defined grammar, allow dynamic expressions to be written as snippets of target-language syntax with arbitrarily deep nesting of sysl transforms and target-language syntax.
 

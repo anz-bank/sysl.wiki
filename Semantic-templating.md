@@ -50,7 +50,7 @@ func GenGoIntf(t sysl.Type) *go.InterfaceDecl {
 }
 ```
 
-AST writes itself to the target source file. This is just one approach. (Also possible are a standalone function or a method of a GoSourceWriter type. The latter would permit some degree of parameterisation, such as generating instrumented variants of code.)
+The AST writes itself to the target source file. This is just one approach. (Also possible are a standalone function or a method of a GoSourceWriter type. The latter would permit some degree of parameterisation, such as generating instrumented variants of code.)
 
 ```
 // Write writes i to w as Go source code.

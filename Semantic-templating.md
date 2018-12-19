@@ -1,6 +1,4 @@
-The following documents ideas around nesting grammars inside Sysl. This is to
-allow code generators written in Sysl that have the look-n-feel of the target
-language. Think of it as templating on steroids.
+The following documents ideas around nesting grammars inside Sysl. This is to allow code generators written in Sysl that have the look-n-feel of the target language. Think of it as templating on steroids.
 
 ## Phase 0 (current)
 
@@ -52,7 +50,7 @@ func GenGoIntf(t sysl.Type) *go.InterfaceDecl {
 }
 ```
 
-The following is just one option: AST writes itself to the target source file.
+AST writes itself to the target source file. This is just one approach. (Also possible are a standalone function or a method of a GoSourceWriter type. The latter would permit some degree of parameterisation, such as generating instrumented variants of code.)
 
 ```
 // Write writes i to w as Go source code.

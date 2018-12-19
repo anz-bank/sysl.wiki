@@ -29,6 +29,7 @@ func GenGoIntf(t sysl.Type) {
     for _, f := range t.Fields {
         fmt.Printf("\t%s() %s\n", goCase(t.Name), goTypes[t.Type])
     }
+    fmt.Println("}")
 }
 ```
 

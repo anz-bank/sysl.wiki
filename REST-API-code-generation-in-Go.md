@@ -18,7 +18,7 @@ TransactionService:
         return <: set of Transaction
 ```
 
-The generated interfaces for Backend[12] would be fairly straightforward,
+The generated interfaces for Backend[12] and TransactionService would be fairly straightforward,
 something like:
 
 ```go
@@ -29,12 +29,18 @@ type Backend1 interface {
 type Backend2 interface {
     FetchTrans(ctx context.Context, custid string) ([]Tx, error)
 }
+
+type TransactionService interface {
+    GET_transactions(ctx context.Context, crn string) ([]Transaction, error)
+}
 ```
 
-The generated TransactionService, however, would be something quite different:
+The TransactionService, however, would have an additional interface, the purpose
+of which is to define the protocol between the front-end service that implements
+the endpoint and the implementation of the endpoint:
 
 ```go
-type TransactionService interface {
+type TransactionServiceProtocol interface {
     GET_transactions(
         ctx context.Context,
         crn string,
@@ -50,7 +56,12 @@ delegated TransactionService interface. Here’s an oversimplified hypothetical
 generated API frontend:
 
 ```go
-func HandleTransactionService(r chi.Router, ts TransactionService, backend1 Backend1, backend2 Backend2) {
+func HandleTransactionService(
+    r chi.Router,
+    ts TransactionServiceProtocol,
+    backend1 Backend1,
+    backend2 Backend2,
+) {
     r.Get("/transactions/{crn}", func(w http.ResponseWriter, r *http.Request) {
         crn := chi.URLParam(r, "crn")
         err, result := ts.GET_transactions(

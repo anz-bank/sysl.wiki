@@ -316,7 +316,7 @@ func SyslTypeToGoStruct(t *sysl.Type) *go.StructType {
 
 Above, we assumed go.* types were readily available, but rather than handcraft them, can't
 we generate them from Sysl types? Well, that's exactly what the above code is intended to do.
-In other words, this code is generating itself! This obviously presents us with something of
-a bootstrapping problem, and we might indeed have to handcraft the original Go AST, given
+In other words, this code is generating the code it depends on! This is something
+of a pickle, and we might indeed have to handcraft the original Go AST, given
 that Go is the language in which Sysl is implemented. Alternatively, we could use Go's
 [ast package](https://golang.org/pkg/go/ast/) directly, but that would be no fun!

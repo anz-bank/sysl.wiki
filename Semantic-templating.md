@@ -167,3 +167,156 @@ Type-inference on nested syntax.
 ```
 
 It is worth nothing that this example doesn't look very Go-like. In this case, it's because the bulk of the content is parameterised. Other examples will have more Go boilerplate, and the benefit will be more obvious in such cases (TODO: come up with one or two examples). Also, syntax highlighting should make things more readable.
+
+# A worked example
+
+Say we define a Sysl type as follows. This example defines the AST for a binary
+expression in Go.
+
+```
+Go [package="ast"]:
+    !type BinaryExpr:
+            X     <: Expr
+            Op    <: Token
+            Y     <: Expr
+```
+
+We want to generate a Go struct that implements the above type. We want it to
+look something like the following:
+
+```go
+type BinaryExpr struct {
+        X  Expr
+        Op Token
+        Y  Expr
+}
+```
+
+So, how do we get from Sysl to Go?
+
+Getting Sysl to parse the original file produces a protobuf that JSON-serialises
+to something like the following (this is just from memory and is indicative, not
+definitive):
+
+```json
+{
+    "Name": "Go",
+    "Attrs": {
+        "package": "myapp"
+    },
+    "Types": {
+        "BinaryExpr": {
+            "Attrs": {
+                "X": {
+                    "Type": {
+                        "Ref": "Expr"
+                    }
+                },
+                "Op": {
+                    "Type": {
+                        "Ref": "Token"
+                    }
+                },
+                "Y": {
+                    "Type": {
+                        "Ref": "Expr"
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+From this, want to generate a Go AST representing the second file, above.
+
+```go
+&go.File{
+    Name: "ast",
+    Decls: []*go.Decl{
+        &go.GenDecl{
+            Tok: "type",
+            Specs: &go.TypeSpec{
+                Name: "BinaryExpr",
+                Type: &go.StructType{
+                    Struct: "struct",
+                    Fields: &go.FieldList{
+                        List: []*go.Field{
+                            &go.Field{
+                                Names: []*go.Ident{"X"},
+                                Type: "Expr",
+                            },
+                            &go.Field{
+                                Names: []*go.Ident{"Op"},
+                                Type: "Token",
+                            },
+                            &go.Field{
+                                Names: []*go.Ident{"Y"},
+                                Type: "Expr",
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    },
+}
+```
+
+Where do the go.* types come from? That's an interesting question. For now,
+let's just assume they have been handcrafted in advance.
+
+Now we want to transform the parsed protobuf structure into a Go AST. The
+following code illustrates how we would do this in phase 1, as described above:
+
+```go
+func ModuleToGoAst(module *sysl.Module) *go.File {
+    return &go.File{
+        Name: module.Attrs["package"].(string),
+        Decls: SyslTypeMapToGoDecls(module.Types),
+    }
+}
+
+func SyslTypeMapToGoDecls(typeMap map[string]*sysl.Type) []*go.Decl {
+    decls := []*go.Decl{}
+    for name, t := range typeMap {
+        decls = append(decls, SyslNameAndTypeToGoDecl(name, t))
+    }
+    return decls
+}
+
+func SyslNameAndTypeToGoDecl(name string, t *sysl.Type) {
+    return &go.Decl{
+        Tok: "type",
+        &go.TypeSpec{
+            Name: name,
+            Type: SyslTypeToGoStruct(t),
+        },
+    }
+}
+
+func SyslTypeToGoStruct(t *sysl.Type) *go.StructType {
+    fields := []*go.Field{}
+    for name, attr := range t.Attrs {
+        fields = append(fields, &Field{
+            Names: :[]*Ident{name},
+            Type: attr.Type.Ref,
+        })
+    }
+    return &go.StructType{
+        Struct: "struct",
+        Fields: &go.FieldList{
+            List: fields,
+        }
+    }
+}
+```
+
+## So, where did go.* come from?
+
+Above, we assumed go.* types were readily available, but rather than handcraft them, can't
+we generate them from Sysl types? Well, that's exactly what the above code is intended to do.
+In other words, this code is generating itself! This obviously presents us with something of
+a bootstrapping problem, and we might indeed have to handcraft the original Go AST, given
+that Go is the language in which Sysl is implemented. Alternatively, we could use Go's
+[ast package](https://golang.org/pkg/go/ast/) directly, but that would be no fun!

@@ -5,15 +5,16 @@ dependencies. Consider the following Sysl design:
 ```sysl
 Backend1:
     GET /txs/{crn<:string}:
-        return set of Tx
+        return <: set of Tx
 
 Backend2:
     FetchTrans(custid<:string):
-        return set of Tx
+        return <: set of Tx
 
 TransactionService:
     GET /transactions/{crn<:string}:
-        Backend1 <- GET /tx
+        loop:
+            Backend1 <- GET /tx
         Backend2 <- FetchTrans
         return <: set of Transaction
 ```

@@ -156,7 +156,7 @@ func (*TransactionServiceServerImpl) GetTransactions(
         return nil, err
     }
     for i, tx := range b {
-        if _, found := ids; !found {
+        if _, found := seen[tx.TxID]; !found {
             result = append(result, TxToTransaction(tx))
         }
     }

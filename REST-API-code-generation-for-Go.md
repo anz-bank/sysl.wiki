@@ -147,7 +147,7 @@ func (*TransactionServiceServerImpl) GetTransactions(
     result := make([]Transaction, 0, len(a))
     seen := map[string]struct{}
 
-    for i, tx := range a {
+    for _, tx := range a {
         result = append(result, TxToTransaction(tx))
         seen[tx.TxID] = struct{}{}
     }
@@ -155,7 +155,7 @@ func (*TransactionServiceServerImpl) GetTransactions(
     if err := async.Wait(); err != nil {
         return nil, err
     }
-    for i, tx := range b {
+    for _, tx := range b {
         if _, found := seen[tx.TxID]; !found {
             result = append(result, TxToTransaction(tx))
         }

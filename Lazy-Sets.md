@@ -1,5 +1,5 @@
 [REST API code generation for Go](https://github.com/anz-bank/sysl/wiki/REST-API-code-generation-for-Go#the-developer-writes-the-implementation)
-describes several implementation strategies a developer can adopt. Stretching that theme, a speculative but very compelling idea is for `SetOf…` to be lazy.
+describes several strategies a developer can adopt for implementing Sysl-defined services in Go. Stretching that theme, a speculative but very compelling idea is for `SetOf…` to be lazy.
 
 ```go
 func (*TransactionServiceServerImpl) GetTransactions(

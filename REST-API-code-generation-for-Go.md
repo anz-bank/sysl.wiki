@@ -124,6 +124,9 @@ business logic.
 ```go
 type TransactionServiceServerImpl struct {}
 
+// GetTransactions calls Backend1/2 and combines the results into a single set.
+// Only one of each transaction will appear in the result. If either backend
+// call fails, the other call is cancelled and the operation fails.
 func (*TransactionServiceServerImpl) GetTransactions(
     ctx context.Context,
     crn string,
@@ -132,32 +135,48 @@ func (*TransactionServiceServerImpl) GetTransactions(
 ) ([]Transaction, error) {
     ctx, cancel := context.WithCancel(ctx)
 
+    var a []Tx
+    aWaiter := sysl.Async(func() (err error) {
+        a, err = Backend1GetTxs(ctx, crn)
+        return
+    })
+
     var b []Tx
-    async := sysl.Async(func() (err error) {
+    bWaiter := sysl.Async(func() (err error) {
         b, err = Backend2FechTrans(ctx, "crn:"+crn)
         return
     })
 
-    a, err := Backend1GetTxs(ctx, crn)
-    if err != nil {
-        cancel()
-        return nil, err
-    }
-
-    result := make([]Transaction, 0, len(a))
+    result := []Transaction{}
     seen := map[string]struct{}
-
-    for _, tx := range a {
-        result = append(result, TxToTransaction(tx))
-        seen[tx.TxID] = struct{}{}
+    addTxes := func(err error, txes []Tx) error {
+        if err != nil {
+            cancel()
+            return err
+        }
+        for _, tx := range txes {
+            if _, found := seen[tx.TxID]; !found {
+                result = append(result, TxToTransaction(tx))
+                seen[tx.TxID] = struct{}{}
+            }
+        }
+        return nil
     }
 
-    if err := async.Wait(); err != nil {
-        return nil, err
-    }
-    for _, tx := range b {
-        if _, found := seen[tx.TxID]; !found {
-            result = append(result, TxToTransaction(tx))
+    select {
+    case err := <-aWaiter:
+        if err := addTxes(err, a); err != nil {
+            return nil, err
+        }
+        if err := addTxes(<- bWaiter, b); err != nil {
+            return nil, err
+        }
+    case err := <-bWaiter:
+        if err := addTxes(err, b); err != nil {
+            return nil, err
+        }
+        if err := addTxes(<- aWaiter, a); err != nil {
+            return nil, err
         }
     }
 

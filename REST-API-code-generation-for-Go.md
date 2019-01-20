@@ -98,7 +98,7 @@ func HandleTransactionService(
                     ready <- func() (SetOfTx, error) { return result, err }
                 }
                 return ready
-            }),
+            },
             func(ctx context.Context, custid string) <-chan func() (SetOfTx, error) {
                 if err := internal.ContextPassThrough(r, ctx); err != nil {
                     panic(err)
@@ -109,7 +109,7 @@ func HandleTransactionService(
                     ready <- func() (SetOfTx, error) { return result, err }
                 }
                 return ready
-            }),
+            },
             backend2.FetchTrans,
         )
         if err != nil {

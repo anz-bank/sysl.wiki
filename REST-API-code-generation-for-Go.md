@@ -263,3 +263,5 @@ func (*TransactionServiceServerImpl) GetTransactions(
 ```
 
 Note that the clumsy for-loop is gone due to the ease of finalising both calls within each `case`.
+
+Further ideas into implementation strategies may be found in [Lazy Sets](https://github.com/anz-bank/sysl/wiki/Lazy-Sets).

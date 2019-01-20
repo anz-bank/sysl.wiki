@@ -136,15 +136,19 @@ func (*TransactionServiceServerImpl) GetTransactions(
     ctx, cancel := context.WithCancel(ctx)
 
     var a []Tx
-    aWaiter := sysl.Async(func() (err error) {
+    var aWaiter chan error
+    go func() {
+        var err error
         a, err = Backend1GetTxs(ctx, crn)
-        return
-    })
+        aWaiter <- err
+    }()
 
     var b []Tx
-    bWaiter := sysl.Async(func() (err error) {
+    var bWaiter chan error
+    go func() {
+        var err error
         b, err = Backend2FechTrans(ctx, "crn:"+crn)
-        return
+        bWaiter <- err
     })
 
     result := []Transaction{}

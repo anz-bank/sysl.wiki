@@ -136,7 +136,7 @@ func (*TransactionServiceServerImpl) GetTransactions(
     ctx, cancel := context.WithCancel(ctx)
 
     var a []Tx
-    var aWaiter chan error
+    aWaiter := make(chan error)
     go func() {
         var err error
         a, err = Backend1GetTxs(ctx, crn)
@@ -144,7 +144,7 @@ func (*TransactionServiceServerImpl) GetTransactions(
     }()
 
     var b []Tx
-    var bWaiter chan error
+    bWaiter := make(chan error)
     go func() {
         var err error
         b, err = Backend2FechTrans(ctx, "crn:"+crn)

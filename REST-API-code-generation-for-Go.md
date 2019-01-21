@@ -209,21 +209,22 @@ func (*TransactionServiceServerImpl) GetTransactions(
     var aResult, bResult SetOfTransaction
 
     for i := 0; i < 2; i++ {
-    select {
-    case aReady := <-aRunning:
-        a, err := aReady()
-        if err != nil {
-            cancel()
-            return nil, err
+        select {
+        case aReady := <-aRunning:
+            a, err := aReady()
+            if err != nil {
+                cancel()
+                return nil, err
+            }
+            aResult = a.Transform(TxToTransaction).(SetOfTransaction)
+        case bReady := <-bRunning:
+            b, err := bReady()
+            if err != nil {
+                cancel()
+                return nil, err
+            }
+            bResult = b.Transform(TxToTransaction).(SetOfTransaction)
         }
-        aResult = a.Transform(TxToTransaction).(SetOfTransaction)
-    case bReady := <-bRunning:
-        b, err := bReady()
-        if err != nil {
-            cancel()
-            return nil, err
-        }
-        bResult = b.Transform(TxToTransaction).(SetOfTransaction)
     }
 
     // Exclude b TxIDs already in a.

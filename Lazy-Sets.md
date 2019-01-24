@@ -10,8 +10,8 @@ func (*TransactionServiceServerImpl) GetTransactions(
 ) SetOfTransaction {
     cctx, cancel := context.WithCancel(ctx)
 
-    a := Backend1GetTxs(cctx, crn)
-    b := Backend2FechTrans(cctx, "crn:"+crn)
+    a := Backend1GetTxs(cctx, crn).Map(TxToTransaction)
+    b := Backend2FechTrans(cctx, "crn:"+crn).Map(TxToTransaction)
 
     // Exclude b TxIDs already in a.
     return a.Union(b.ButNot(a.Project("TxID"))).OrCancel(cancel)

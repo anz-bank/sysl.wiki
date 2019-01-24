@@ -74,12 +74,12 @@ func (c *backend1Client) GetTxs(ctx context.Context, crn string) (result SetOfTx
 
 # Wiring up the server
 
-The generated frontend TransactionService logic will instantiate code-generated Backend[12] clients and pass their bounds methods to the delegated TransactionService interface. Here’s a hypothetical generated API frontend:
+The generated frontend TransactionService logic will instantiate code-generated Backend[12] clients and pass their bounds methods to the delegated TransactionServiceServer interface. Here’s a hypothetical generated API frontend:
 
 ```go
 func HandleTransactionService(
     r chi.Router,
-    ts TransactionServiceProtocol,
+    ts TransactionServiceServer,
     backend1 Backend1,
     backend2 Backend2,
 ) {
@@ -232,6 +232,60 @@ func (*TransactionServiceServerImpl) GetTransactions(
 }
 ```
 
+We can be still more aggressive by processing each response in its own goroutine.
+
+```go
+// GetTransactions calls Backend1/2 and combines the results into a single set.
+// Only one of each transaction will appear in the result. If either backend
+// call fails, the other call is cancelled and the entire operation fails.
+func (*TransactionServiceServerImpl) GetTransactions(
+    ctx context.Context,
+    crn string,
+    Backend1GetTxs func(ctx context.Context, crn string) <-chan func() (SetOfTx, error),
+    Backend2FetchTrans func(ctx context.Context, custid string) <-chan func() (SetOfTx, error),
+) (SetOfTransaction, error) {
+    cctx, cancel := context.WithCancel(ctx)
+
+    aRunning := Backend1GetTxs(cctx, crn)
+    bRunning := Backend2FechTrans(cctx, "crn:"+crn)
+
+    var aResult, bResult SetOfTransaction
+    var wg sync.WaitGroup
+
+    for i := 0; i < 2; i++ {
+        select {
+        case aReady := <-aRunning:
+            a, err := aReady()
+            if err != nil {
+                cancel()
+                return nil, err
+            }
+            wg.Add(1)
+            go func() {
+                aResult = a.Transform(TxToTransaction).(SetOfTransaction)
+                wg.Done()
+            }()
+        case bReady := <-bRunning:
+            b, err := bReady()
+            if err != nil {
+                cancel()
+                return nil, err
+            }
+            wg.Add(1)
+            go func() {
+                bResult = b.Transform(TxToTransaction).(SetOfTransaction)
+                wg.Done()
+            }()
+        }
+    }
+    wg.Wait()
+
+    // Exclude b TxIDs already in a.
+    return aResult.Union(bResult.ButNot(aResult.Project("TxID"))), nil
+}
+```
+
+
 Go 2's [error handling](https://go.googlesource.com/proposal/+/master/design/go2draft-error-handling-overview.md) and [generics](https://go.googlesource.com/proposal/+/master/design/go2draft-generics-overview.md) will support a cleaner design:
 
 ```go
@@ -248,15 +302,23 @@ func (*TransactionServiceServerImpl) GetTransactions(
     b := Backend2FechTrans(cctx, "crn:"+crn)
 
     var aResult, bResult SetOfTransaction
+    done := make(chan struct{})
 
     select {
     case a := <-a:
-        aResult = (check a()).Transform(TxToTransaction)
+        go func() {
+            aResult = (check a()).Transform(TxToTransaction)
+            close(done)
+        }
         bResult = (check (<-b)()).Transform(TxToTransaction)
     case b := <-b:
-        bResult = (check b()).Transform(TxToTransaction)
+        go func() {
+            bResult = (check b()).Transform(TxToTransaction)
+            close(done)
+        }
         aResult = (check (<-a)()).Transform(TxToTransaction)
     }
+    <-done
 
     // Exclude b TxIDs already in a.
     return aResult.Union(bResult.ButNot(aResult.Project("TxID"))), nil

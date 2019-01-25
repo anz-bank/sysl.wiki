@@ -125,6 +125,8 @@ func HandleTransactionService(
 
 With all the machinery in place, the developer can now implement the core business logic.
 
+## Sequential backend calls
+
 ```go
 type TransactionServiceServerImpl struct {}
 
@@ -157,6 +159,8 @@ func TxToTransaction(tx Tx) Transaction {
 }
 ```
 
+# Parallel backend calls
+
 If you want to execute the backends in parallel, things get only slightly more complicated.
 
 ```go
@@ -188,6 +192,8 @@ func (*TransactionServiceServerImpl) GetTransactions(
     return aResult.Union(bResult.ButNot(aResult.Project("TxID"))), nil
 }
 ```
+
+# Parallel backend calls processed as they arrive
 
 Things get even more complicated if you want to immediately process whichever result arrives first and cancel the other in-flight backend call when one fails:
 
@@ -232,6 +238,8 @@ func (*TransactionServiceServerImpl) GetTransactions(
 }
 ```
 
+## Parallel backend calls processed in parallel.
+
 We can be still more aggressive by processing each response in its own goroutine.
 
 ```go
@@ -246,45 +254,34 @@ func (*TransactionServiceServerImpl) GetTransactions(
 ) (SetOfTransaction, error) {
     cctx, cancel := context.WithCancel(ctx)
 
-    aRunning := Backend1GetTxs(cctx, crn)
-    bRunning := Backend2FechTrans(cctx, "crn:"+crn)
-
     var aResult, bResult SetOfTransaction
-    var wg sync.WaitGroup
+    errors := make(chan error)
+
+    getTransactions := func(running <-chan func() (SetOfTx, error), result *SetOfTransaction) {
+        go func() {
+            txes, err := (<-running)()
+            if err == nil {
+                *result = txes.Transform(TxToTransaction).(SetOfTransaction)
+            }
+            errors <- err
+        }()
+    })
+    getTransactions(Backend1GetTxs(cctx, crn), &aResult)
+    getTransactions(Backend2FechTrans(cctx, "crn:"+crn), &bResult)
 
     for i := 0; i < 2; i++ {
-        select {
-        case aReady := <-aRunning:
-            a, err := aReady()
-            if err != nil {
-                cancel()
-                return nil, err
-            }
-            wg.Add(1)
-            go func() {
-                aResult = a.Transform(TxToTransaction).(SetOfTransaction)
-                wg.Done()
-            }()
-        case bReady := <-bRunning:
-            b, err := bReady()
-            if err != nil {
-                cancel()
-                return nil, err
-            }
-            wg.Add(1)
-            go func() {
-                bResult = b.Transform(TxToTransaction).(SetOfTransaction)
-                wg.Done()
-            }()
+        if err := <-errors; err != nil {
+            cancel()
+            return nil, err
         }
     }
-    wg.Wait()
 
     // Exclude b TxIDs already in a.
     return aResult.Union(bResult.ButNot(aResult.Project("TxID"))), nil
 }
 ```
 
+# Cleaner with Go 2
 
 Go 2's [error handling](https://go.googlesource.com/proposal/+/master/design/go2draft-error-handling-overview.md) and [generics](https://go.googlesource.com/proposal/+/master/design/go2draft-generics-overview.md) will support a cleaner design:
 
@@ -298,33 +295,27 @@ func (*TransactionServiceServerImpl) GetTransactions(
     cctx, cancel := context.WithCancel(ctx)
     handle err { cancel() }
 
-    a := Backend1GetTxs(cctx, crn)
-    b := Backend2FechTrans(cctx, "crn:"+crn)
-
     var aResult, bResult SetOfTransaction
-    done := make(chan struct{})
+    errors := make(chan error)
 
-    select {
-    case a := <-a:
+    getTransactions := func(running <-chan func() (SetOfTx, error), result *SetOfTransaction) {
         go func() {
-            aResult = (check a()).Transform(TxToTransaction)
-            close(done)
-        }
-        bResult = (check (<-b)()).Transform(TxToTransaction)
-    case b := <-b:
-        go func() {
-            bResult = (check b()).Transform(TxToTransaction)
-            close(done)
-        }
-        aResult = (check (<-a)()).Transform(TxToTransaction)
+            defer func() { errors <- err }
+            *result = check (<-running)()
+            aResult = a.Transform(TxToTransaction).(SetOfTransaction)
+        }()
     }
-    <-done
+    getTransactions(Backend1GetTxs(cctx, crn), &aResult)
+    getTransactions(Backend2FechTrans(cctx, "crn:"+crn), &bResult)
+
+    check <-errors
+    check <-errors
 
     // Exclude b TxIDs already in a.
     return aResult.Union(bResult.ButNot(aResult.Project("TxID"))), nil
 }
 ```
 
-Note that the clumsy for-loop is gone due to the ease of finalising both calls within each `case`.
+Note that the clumsy for-loop is gone due to the ease of handling errors.
 
 Further ideas into implementation strategies may be found in [Lazy Sets](https://github.com/anz-bank/sysl/wiki/Lazy-Sets).

@@ -26,7 +26,7 @@ This model requires that operators `Union`, `ButNot`, etc. understand laziness a
 
 A core premise of this approach is that if we never actually need the data, it is meaningless to ponder whether the request succeeded or not. In fact, the implementation should not even make the call until it is clear that the result will be needed. For instance, `B` is not needed in `A.Minus(B)` when `A` is empty. In the rare case when you need to ensure that the call happens, you can call `Any()` just to trigger the behaviour.
 
-# An even more radical idea
+## An even more radical idea: Observable Sets
 
 The above code is nominally designed to implement a request/response flow (REST or RPC, doesn't matter). However, there is nothing in this code that strictly demands this kind of flow. In fact, the very same code could be wired up to support a push flow. In this model:
 
@@ -35,7 +35,7 @@ The above code is nominally designed to implement a request/response flow (REST 
 1. In `GetTransactions`, the expression `a.Union(b.ButNot(a.Project("TxID")))` wires these sets up to a computation graph that processes the incoming data into a result.
 1. The returned lazy set exposes a subscription mechanism allowing the caller to being consuming the data.
 1. As actual data streams from the backends, the computation graph processes it and pushes the final processed data to the subscribed caller.
-1. Once the full dataset is delivered, the intent could be either to end the stream and stop processing, or it could be to keep the channel open and wait for changes to the data.
+1. Once the full dataset is delivered, the intent could be either to end the stream and stop processing, or it could be to keep the channel open and wait for changes to the data. This takes us from lazy sets to observable sets.
 1. When changes occur, the active subscription channel and computation graph will process the new information in order to determine what the new result should look like. This could either be simple re-evaluation of the entire data set or some kind of optimised delta algorithm that combines previously seen data and the new information into an update operation streamed to the caller to amend their view of the data.
 
-It's vital to understand that everything described above assumes absolutely no change to the implementation of `GetTransactions`. In fact the same running process could implement both flows off the same function. It's simply a matter of how the lazy sets are implemented under the hood.
+It's vital to understand that everything described above assumes absolutely no change to the implementation of `GetTransactions`. In fact, the same running process could implement both flows off the very same function. It's simply a matter of how the sets are implemented under the hood: eager (conventional), lazy or observable.

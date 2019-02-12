@@ -67,7 +67,7 @@ func NewBackend1Client(client *http.Client) Backend1 {
 }
 
 func (c *backend1Client) GetTxs(ctx context.Context, crn string) (result SetOfTx, err error) {
-    err = internal.Get(ctx, c.client, &result, "/txs/"+url.PathEscape(crn))
+    err = internal.Get(ctx, c.client, &result, url.Parse("/txs/"+url.PathEscape(crn)))
     return
 }
 ```

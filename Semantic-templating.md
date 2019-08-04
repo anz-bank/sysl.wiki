@@ -53,7 +53,7 @@ func GenGoIntf(t sysl.Type) *go.InterfaceDecl {
 
 The AST can then write itself to the target source file. This is just one approach. (Also possible are a standalone function or a method of a GoSourceWriter type. The latter would permit some degree of parameterisation, such as logging the code-generation process more or less noisily. It could also be used to specify instrumented variants of the output code, though a better idea in this case would be to do an AST-to-AST transform.)
 
-```
+```go
 // Write writes i to w as Go source code.
 func (i *go.InterfaceDecl) Write(w io.Writer) {
     fmt.Fprintf(w, "type %s interface {\n", i.Name)
@@ -155,7 +155,7 @@ Implement nested syntax for parameterised target-language content.
 
 Type-inference on nested syntax.
 
-```go
+```
 !view GenGoIntf(t <: sysl.Type) -> go.InterfaceDecl:
     t -> <!
         type ${.Name} interface {

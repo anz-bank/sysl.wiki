@@ -38,10 +38,10 @@ func GenGoIntf(t sysl.Type) {
 Decouple the single process into first generating an AST, then transcribing the AST into source code.
 
 ```go
-func GenGoIntf(t sysl.Type) *go.InterfaceDecl {
-    typ := &go.InterfaceDecl{Name: t.Name}
+func GenGoIntf(t sysl.Type) *golang.InterfaceDecl {
+    typ := &golang.InterfaceDecl{Name: t.Name}
     for _, f := range t.Fields {
-        methodSpec := &go.MethodSpec{
+        methodSpec := &golang.MethodSpec{
             Name: goCase(t.Name),
             Type: goTypes[t.Type],
         }
@@ -55,7 +55,7 @@ The AST can then write itself to the target source file. This is just one approa
 
 ```go
 // Write writes i to w as Go source code.
-func (i *go.InterfaceDecl) Write(w io.Writer) {
+func (i *golang.InterfaceDecl) Write(w io.Writer) {
     fmt.Fprintf(w, "type %s interface {\n", i.Name)
     for _, f := range i.MethodSpec {
         fmt.Fprintf(w, "\t%s() %s\n", i.Name, i.Type)
@@ -70,7 +70,7 @@ Port the phase 1 solution from Go to Sysl.
 * This will likely entail moving `sysl.Type` from a protobuf schema to a sysl schema.
 
 ```sysl
-!view GenGoIntf(t <: sysl.Type) -> go.InterfaceDecl:
+!view GenGoIntf(t <: sysl.Type) -> golang.InterfaceDecl:
     t -> {
         Name: .Name
         MethodSpec: .MethodSpec => {
@@ -85,7 +85,7 @@ Port the phase 1 solution from Go to Sysl.
 Define a target-language AST via a grammar.
 
 * The view code remains the same.
-* The only change is that `go.InterfaceDecl` will be defined by a sysl-defined target-language grammar instead of a sysl type definition.
+* The only change is that `golang.InterfaceDecl` will be defined by a sysl-defined target-language grammar instead of a sysl type definition.
 
 The following syntax is indicative only.
 
@@ -115,18 +115,18 @@ Implement nested syntax for fixed target-language content.
 
 ```sysl
 # Before
-!view GenGoFooIntf() -> go.InterfaceDecl:
-    t -> go.InterfaceDecl{
+!view GenGoFooIntf() -> golang.InterfaceDecl:
+    t -> golang.InterfaceDecl{
         Name: "Foo",
         MethodSpec: [
-            go.MethodSpec{Name: "x", Type: "int"},
-            go.MethodSpec{Name: "y", Type: "int"},
+            golang.MethodSpec{Name: "x", Type: "int"},
+            golang.MethodSpec{Name: "y", Type: "int"},
         ]
     }
 
 # After
-!view GenGoFooIntf() -> go.InterfaceDecl:
-    t -> <!go.InterfaceDecl
+!view GenGoFooIntf() -> golang.InterfaceDecl:
+    t -> <!golang.InterfaceDecl
         type Foo interface {
             x() int
             y() int
@@ -141,10 +141,10 @@ Implement nested syntax for parameterised target-language content.
 * Using the sysl-defined grammar, allow dynamic expressions to be written as snippets of target-language syntax with arbitrarily deep nesting of sysl transforms and target-language syntax.
 
 ```sysl
-!view GenGoIntf(t <: sysl.Type) -> go.InterfaceDecl:
-    t -> <!go.InterfaceDecl
+!view GenGoIntf(t <: sysl.Type) -> golang.InterfaceDecl:
+    t -> <!golang.InterfaceDecl
         type ${.Name} interface {
-            ${.MethodSpec => <!go.MethodSpec
+            ${.MethodSpec => <!golang.MethodSpec
                 ${goCase(.Name)}() ${goTypes(.Type)}
             !>}
         }
@@ -156,7 +156,7 @@ Implement nested syntax for parameterised target-language content.
 Type-inference on nested syntax.
 
 ```
-!view GenGoIntf(t <: sysl.Type) -> go.InterfaceDecl:
+!view GenGoIntf(t <: sysl.Type) -> golang.InterfaceDecl:
     t -> <!
         type ${.Name} interface {
             ${.MethodSpec => <!
@@ -231,27 +231,27 @@ definitive):
 From this, want to generate a Go AST representing the second file, above.
 
 ```go
-&go.File{
+&golang.File{
     Name: "ast",
-    Decls: []*go.Decl{
-        &go.GenDecl{
+    Decls: []*golang.Decl{
+        &golang.GenDecl{
             Tok: "type",
-            Specs: &go.TypeSpec{
+            Specs: &golang.TypeSpec{
                 Name: "BinaryExpr",
-                Type: &go.StructType{
+                Type: &golang.StructType{
                     Struct: "struct",
-                    Fields: &go.FieldList{
-                        List: []*go.Field{
-                            &go.Field{
-                                Names: []*go.Ident{"X"},
+                    Fields: &golang.FieldList{
+                        List: []*golang.Field{
+                            &golang.Field{
+                                Names: []*golang.Ident{"X"},
                                 Type: "Expr",
                             },
-                            &go.Field{
-                                Names: []*go.Ident{"Op"},
+                            &golang.Field{
+                                Names: []*golang.Ident{"Op"},
                                 Type: "Token",
                             },
-                            &go.Field{
-                                Names: []*go.Ident{"Y"},
+                            &golang.Field{
+                                Names: []*golang.Ident{"Y"},
                                 Type: "Expr",
                             },
                         },
@@ -263,22 +263,22 @@ From this, want to generate a Go AST representing the second file, above.
 }
 ```
 
-Where do the go.* types come from? That's an interesting question. For now,
+Where do the golang.* types come from? That's an interesting question. For now,
 let's just assume they have been handcrafted in advance.
 
 Now we want to transform the parsed protobuf structure into a Go AST. The
 following code illustrates how we would do this in phase 1, as described above:
 
 ```go
-func ModuleToGoAst(module *sysl.Module) *go.File {
-    return &go.File{
+func ModuleToGoAst(module *sysl.Module) *golang.File {
+    return &golang.File{
         Name: module.Attrs["package"].(string),
         Decls: SyslTypeMapToGoDecls(module.Types),
     }
 }
 
-func SyslTypeMapToGoDecls(typeMap map[string]*sysl.Type) []*go.Decl {
-    decls := []*go.Decl{}
+func SyslTypeMapToGoDecls(typeMap map[string]*sysl.Type) []*golang.Decl {
+    decls := []*golang.Decl{}
     for name, t := range typeMap {
         decls = append(decls, SyslNameAndTypeToGoDecl(name, t))
     }
@@ -286,37 +286,39 @@ func SyslTypeMapToGoDecls(typeMap map[string]*sysl.Type) []*go.Decl {
 }
 
 func SyslNameAndTypeToGoDecl(name string, t *sysl.Type) {
-    return &go.Decl{
+    return &golang.Decl{
         Tok: "type",
-        &go.TypeSpec{
+        &golang.TypeSpec{
             Name: name,
             Type: SyslTypeToGoStruct(t),
         },
     }
 }
 
-func SyslTypeToGoStruct(t *sysl.Type) *go.StructType {
-    fields := []*go.Field{}
+func SyslTypeToGoStruct(t *sysl.Type) *golang.StructType {
+    fields := []*golang.Field{}
     for name, attr := range t.Attrs {
         fields = append(fields, &Field{
             Names: :[]*Ident{name},
             Type: attr.Type.Ref,
         })
     }
-    return &go.StructType{
+    return &golang.StructType{
         Struct: "struct",
-        Fields: &go.FieldList{
+        Fields: &golang.FieldList{
             List: fields,
         }
     }
 }
 ```
 
-## So, where did go.* come from?
+## So, where did golang.* come from?
 
-Above, we assumed go.* types were readily available, but rather than handcraft them, can't
-we generate them from Sysl types? Well, that's exactly what the above code is intended to do.
-In other words, this code is generating the code it depends on! This is something
-of a pickle, and we might indeed have to handcraft the original Go AST, given
-that Go is the language in which Sysl is implemented. Alternatively, we could use Go's
-[ast package](https://golang.org/pkg/go/ast/) directly, but that would be no fun!
+Above, we assumed golang.* types were readily available, but rather than
+handcraft them, can't we generate them from Sysl types? Well, that's exactly
+what the above code is intended to do. In other words, this code is generating
+the code it depends on! This is something of a pickle, and we might indeed have
+to handcraft the original Go AST, given that Go is the language in which Sysl is
+implemented. Alternatively, we could use Go's
+[ast package](https://golang.org/pkg/go/ast/) directly, but that would be no
+fun!

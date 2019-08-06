@@ -33,9 +33,9 @@ The above code is nominally designed to implement a request/response flow (REST 
 1. The backends connect to the backend systems publishing the data, subscribing to transactions for the supplied crn.
 1. The backends then return lazy sets that represent the data of interest, without necessarily containing any actual data.
 1. In `GetTransactions`, the expression `a.Union(b.ButNot(a.Project("TxID")))` wires these sets up to a computation graph that processes the incoming data into a result.
-1. The returned lazy set exposes a subscription mechanism allowing the caller to being consuming the data.
-1. As actual data streams from the backends, the computation graph processes it and pushes the final processed data to the subscribed caller.
+1. The returned lazy set exposes a subscription mechanism allowing the caller to consume the data asynchronously.
+1. As actual data comes streaming in from the backends, the computation graph processes it and pushes the final processed data to the subscribed caller.
 1. Once the full dataset is delivered, the intent could be either to end the stream and stop processing, or it could be to keep the channel open and wait for changes to the data. This takes us from lazy sets to observable sets.
-1. When changes occur, the active subscription channel and computation graph will process the new information in order to determine what the new result should look like. This could either be simple re-evaluation of the entire data set or some kind of optimised delta algorithm that combines previously seen data and the new information into an update operation streamed to the caller to amend their view of the data.
+1. When changes occur, the active subscription channel and compute graph will process the new information in order to determine what the new result should look like. This could either be simple re-evaluation of the entire data set or some kind of optimised delta algorithm that combines previously seen data and the new information into an update operation streamed to the caller to amend their view of the data.
 
 It's vital to understand that everything described above assumes absolutely no change to the implementation of `GetTransactions`. In fact, the same running process could implement both flows off the very same function. It's simply a matter of how the sets are implemented under the hood: eager (conventional), lazy or observable.

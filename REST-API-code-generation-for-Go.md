@@ -1,4 +1,4 @@
-From a testability perspective, here’s a somewhat radical idea around fully encapsulating the business logic relative to its dependants and its dependencies. Consider the following Sysl design:
+From a testability perspective, here’s a somewhat radical idea around fully encapsulating the business logic relative to its dependencies. Consider the following Sysl design:
 
 ```sysl
 Backend1:

@@ -11,7 +11,7 @@ Backend2:
 
 TransactionService:
     GET /transactions/{crn<:string}:
-        Backend1 <- GET /tx
+        Backend1 <- GET /txs/{}
         Backend2 <- FetchTrans
         return <: set of Transaction
 ```

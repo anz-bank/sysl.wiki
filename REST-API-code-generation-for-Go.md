@@ -16,6 +16,8 @@ TransactionService:
         return <: set of Transaction
 ```
 
+Put simply, one endpoint depends on two other endpoints.
+
 # Clients
 
 The generated interfaces for Backend[12] and TransactionService would be fairly straightforward, something like:

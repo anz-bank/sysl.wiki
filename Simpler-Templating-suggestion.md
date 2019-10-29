@@ -4,7 +4,9 @@ This is 15min of thinking and likely will need lots of discussion to mak workabl
 
 Lets just forget about the grammar input use a simple !view to do the outputting:
 
-```!view XMLFile(app <: sysl.App) -> string:
+```
+XSDCodegen:
+    !view XMLFile(app <: sysl.App) -> string:
         app -> (:
             |<?xml version="1.0" encoding="UTF-8"?>
             |<xsd:schema>

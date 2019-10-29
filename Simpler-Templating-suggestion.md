@@ -24,7 +24,8 @@ XSDCodegen:
                 |    <complexType>
             )  
             |</schema>
-        )```
+        )
+```
 
 
 Lets pretend the above view was syntactically correct, lines beginning with | are treated as output text with very simple token replacement (i.e anything between {% %} is template-ing (see https://jinja.palletsprojects.com/en/2.10.x/templates/ for my inspiration). Other lines are treated as the existing view syntax.

@@ -170,6 +170,8 @@ It is worth nothing that this example doesn't look very Go-like. In this case, i
 
 # A worked example
 
+(The following section doesn't make a whole lot of sense. Don't burst a blood vessel trying to figure it out.)
+
 Say we define a Sysl type as follows. This example defines the AST for a binary
 expression in Go.
 
